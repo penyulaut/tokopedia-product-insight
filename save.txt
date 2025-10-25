@@ -1,0 +1,79 @@
+from selenium import webdriver
+from selenium.webdriver.chrome.service import Service
+from bs4 import BeautifulSoup
+import pandas as pd
+import time
+
+opsi = webdriver.ChromeOptions()
+# opsi.add_argument('--headless')
+servis = Service('chromedriver.exe')
+driver = webdriver.Chrome(service=servis, options=opsi)
+
+tokped_link = "https://www.tokopedia.com/search?st=&q=stik%20ps4&srp_component_id=02.01.00.00&srp_page_id=&srp_page_title=&navsource="
+driver.set_window_size(1300,800)
+driver.get(tokped_link)
+rentang = 500
+for i in range(1, 11):
+    scroll_height = i * rentang
+    driver.execute_script(f"window.scrollTo(0, {scroll_height});")
+    print(f"Scrolled to: {scroll_height}")
+    time.sleep(1)
+
+
+time.sleep(5) 
+driver.save_screenshot("home.png")
+content = driver.page_source
+driver.quit()
+
+data = BeautifulSoup(content, 'html.parser')
+# print(data.encode('utf-8'))
+
+
+i = 1
+
+list_nama, list_gambar, list_harga, list_link, list_terjual = [], [], [], [], []
+
+
+for area in data.find_all('div', class_='css-5wh65g'):
+    print("Proess data ke -", i)
+    nama = area.find('div', class_='SzILjt4fxHUFNVT48ZPhHA==')
+    if nama!= None:
+        nama = nama.get_text()
+    gambar = area.find('img')
+    if gambar!= None:
+        gambar = gambar['src']
+    harga = area.find('div', class_='urMOIDHH7I0Iy1Dv2oFaNw==')
+    if harga!= None:
+        harga = harga.get_text()
+    link = area.find('a')
+    if link!= None:
+        link = link['href']
+    terjual = area.find('span', class_='u6SfjDD2WiBlNW7zHmzRhQ==')
+    if terjual!= None:
+        terjual = terjual.get_text()
+    
+    list_nama.append(nama)
+    list_gambar.append(gambar)
+    list_harga.append(harga)
+    list_link.append(link)
+    list_terjual.append(terjual)
+    i+=1
+    # print(nama)
+    # print(gambar)
+    # print(harga)
+    # print(link)
+    # print(terjual)
+    print('--------------------')
+
+
+df = pd.DataFrame({
+    'Nama Produk': list_nama,
+    'Gambar Produk': list_gambar,
+    'Harga Produk': list_harga,
+    'Link Produk': list_link,
+    'Terjual': list_terjual
+})
+
+df.to_excel('tokped_stik_ps4.xlsx', index=False)
+print("Selesai menyimpan data ke dalam file excel.")
+
